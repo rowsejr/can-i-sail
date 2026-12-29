@@ -8,7 +8,7 @@ A zero-dependency, single-file web app that answers the question every Margate s
 ## What it does
 
 - Shows a **7-day rolling forecast** starting from today (14 days or a month at a tap)
-- Uses **real PLA tidal predictions** for Margate (Apr – Dec 2026), embedded directly in the page — no API calls, no uploads
+- Uses **real PLA tidal predictions** for Margate (Apr 2026 – 15 Jan 2028), embedded directly in the page — no API calls, no uploads
 - Works out when the water rises above the height she floats at, and when it falls below it again, **to the minute**
 - Optionally shows when you can **step off** onto the sand after she settles
 - Fetches **live hourly weather** (wind knots, gusts, rain, cloud cover, pressure) from [Open-Meteo](https://open-meteo.com) for the Margate location (51.3904 N, 1.3791 E)
@@ -46,9 +46,10 @@ The panel at the bottom of the page (settings are kept on that phone):
 
 ## When the tide table runs out
 
-The embedded PLA predictions end on **31 December 2026**. Days after that say "No tide table" (they used to show
-"No Sailing"). Add the next year's PLA high and low waters to `RAW_TIDES` in the same format:
-`["2027-01-01","05:02",4.42,"H"]` (date, GMT time, height above chart datum, H or L).
+The embedded PLA predictions end on **15 January 2028**. Days after that say "No tide table" (they used to show
+"No Sailing"). The 2027 booklet gives heights
+to 0.1 m (the 2026 figures were to 0.01 m), which can move a crossing time by a few minutes. Add the next year's PLA high and low waters to `RAW_TIDES` in the same format:
+`["2028-01-16","02:15",4.90,"H"]` (date, GMT time, height above chart datum, H or L).
 
 ---
 
@@ -60,7 +61,7 @@ node tests/tide_test.js
 
 Runs the page's own script without a browser. It checks that the curve passes through every PLA turning point and
 never turns back, and that crossings match a one-second scan. It also checks the pressure correction, tuning from logs
-and that every window from April to December is listed once.
+and that every window in the table is listed once.
 
 ---
 
@@ -104,7 +105,7 @@ The `_redirects` file ensures the root URL always resolves to `index.html`.
 
 | Data | Source |
 |---|---|
-| Tidal predictions | PLA Margate HW/LW tables (2026) |
+| Tidal predictions | PLA Margate HW/LW tables (2026, and the 2027 booklet, © Port of London Authority) |
 | Afloat height | 3.2 m by default, tunable (Margate Harbour entrance) |
 | Curve between HW and LW | Margate's own shape (MARC model), see "How the times are worked out" |
 | Weather | [Open-Meteo](https://open-meteo.com) free API — no key required |

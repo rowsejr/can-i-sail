@@ -96,25 +96,31 @@ ok(/rising/.test(A.checkObs('stepoff', at('2026-11-08T06:49:00Z'))) && /low wate
 ok(A.checkObs('stepoff', at('2026-11-08T05:20:00Z')) === '', 'but not within half an hour after low water');
 ok(A.checkObs('float', at('2026-11-08T08:00:00Z')) === '' && /falling/.test(A.checkObs('float', at('2026-11-08T14:00:00Z'))), 'floating is logged on a rising tide');
 ok(/not happened/.test(A.checkObs('float', Date.now() + 3 * HOUR)), 'a time still to come is refused');
-ok(/no tide table/.test(A.checkObs('float', at('2027-03-01T08:00:00Z'))), 'so is one past the tide table');
+ok(/no tide table/.test(A.checkObs('float', at('2028-03-01T08:00:00Z'))), 'so is one past the tide table');
 const saved = load({ 'cis.settings': JSON.stringify({ win: 9, stepOff: 'x', pressure: 'yes' }), 'cis.obs': JSON.stringify([{ kind: 'nonsense', ts: 1 }, { kind: 'float' }]) }).api;
 ok(saved.SETTINGS.win === 3.2 && saved.SETTINGS.stepOff === null && saved.SETTINGS.pressure === true && saved.heights().logged.float === false, 'bad saved settings and logs are ignored');
 
 console.log('Days, summer time and the end of the table');
 const seen = new Set(); let missing = 0, dup = 0;
-for (let d = at('2026-04-02T12:00:00Z'); d < at('2026-12-30T12:00:00Z'); d += 86400000) {
+for (let d = at('2026-04-02T12:00:00Z'); d < at('2028-01-14T12:00:00Z'); d += 86400000) {
   const ds = new Date(d).toISOString().slice(0, 10), [b0, b1] = A.dayBounds(ds);
   for (const w of A.windowsForDay(ds)) { ok(w.end > b0 && w.start < b1, 'a window shown on a day overlaps that day'); if (w.start >= b0 && w.start < b1) { if (seen.has(w.start)) dup++; seen.add(w.start); } }
 }
-const allUps = A.crossings(at('2026-04-02T23:00:00Z'), at('2026-12-30T00:00:00Z'), 3.2).filter(c => c.rising);
+const allUps = A.crossings(at('2026-04-02T23:00:00Z'), at('2028-01-14T00:00:00Z'), 3.2).filter(c => c.rising);
 allUps.forEach(u => { if (!seen.has(u.ts)) missing++; });
-ok(missing === 0 && dup === 0, `every window from April to December is listed once, on the day it starts (${allUps.length} windows, ${missing} missing, ${dup} twice)`);
+ok(missing === 0 && dup === 0, `every window in the table is listed once, on the day it starts (${allUps.length} windows, ${missing} missing, ${dup} twice)`);
 const [s0, s1] = A.dayBounds('2026-06-14');
 ok(s0 === at('2026-06-13T23:00:00Z') && s1 === at('2026-06-14T23:00:00Z'), 'a summer day runs midnight to midnight BST');
-ok(/No tide table/.test(A.renderDay('2027-01-02', null)), 'a day past the tide table says so instead of "No Sailing"');
+ok(/No tide table/.test(A.renderDay('2028-01-17', null)), 'a day past the tide table says so instead of "No Sailing"');
+ok(!/No tide table/.test(A.renderDay('2026-12-31', null)) && !/No tide table/.test(A.renderDay('2027-01-01', null)), 'the table carries on over New Year 2027');
+const start = ds => A.dayBounds(ds)[0];
+ok(start('2027-03-27') === at('2027-03-27T00:00:00Z') && start('2027-03-29') === at('2027-03-28T23:00:00Z') && start('2027-10-30') === at('2027-10-29T23:00:00Z') && start('2027-11-01') === at('2027-11-01T00:00:00Z'), 'summer time runs from 28 March to 31 October 2027');
+let gaps = 0;
+for (let i = 1; i < A.TIDES.length; i++) { const g = (A.TIDES[i].ts - A.TIDES[i - 1].ts) / HOUR; if (g < 4.5 || g > 8 || A.TIDES[i].type === A.TIDES[i - 1].type) gaps++; }
+ok(gaps === 0 && A.DATA_END === at('2028-01-15T20:23:00Z'), `high and low waters alternate with none missing, to 15 January 2028 (${gaps} breaks)`);
 let threw = 0;
-for (const st of [{}, { stepOff: 2.5 }, { win: 4.4 }]) { A.setSettings(Object.assign({ win: 3.2, stepOff: null }, st)); for (let d = at('2026-04-01T12:00:00Z'); d < at('2027-01-05T12:00:00Z'); d += 86400000) { try { A.renderDay(new Date(d).toISOString().slice(0, 10), null); } catch (e) { threw++; } } }
-ok(threw === 0, 'every day from April to January draws without an error, with and without a step-off height');
+for (const st of [{}, { stepOff: 2.5 }, { win: 4.4 }]) { A.setSettings(Object.assign({ win: 3.2, stepOff: null }, st)); for (let d = at('2026-04-01T12:00:00Z'); d < at('2028-01-20T12:00:00Z'); d += 86400000) { try { A.renderDay(new Date(d).toISOString().slice(0, 10), null); } catch (e) { threw++; } } }
+ok(threw === 0, 'every day from April 2026 to January 2028 draws without an error, with and without a step-off height');
 
 console.log(`\n${checks} checks, ${fails} failed`);
 process.exit(fails ? 1 : 0);
